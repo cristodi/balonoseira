@@ -4,16 +4,18 @@ const { join } = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-function boot(returnUrl = "") {
+function boot(returnUrl = "", data = new Map()) {
   const dist = join(__dirname, "../dist");
   let now = 0, nextId = 0;
-  const elements = new Map(), frames = new Map(), timers = new Map(), data = new Map();
+  const elements = new Map(), frames = new Map(), timers = new Map();
   const document = {
     activeElement: null,
     hidden: false,
     getElementById: (id) => elements.get(id),
     createElement: () => element(),
+    querySelectorAll: () => [],
   };
+  document.documentElement = element();
   const window = { ...events(), scrollTo() {} };
 
   function events() {
@@ -80,7 +82,7 @@ function boot(returnUrl = "") {
     setTimeout: (callback, wait) => { timers.set(++nextId, { callback, due: now + wait }); return nextId; },
     clearTimeout: (id) => timers.delete(id),
   });
-  for (const file of ["config.js", "engine.js", "game.js"]) {
+  for (const file of ["config.js", "engine.js", "i18n.js", "audio.js", "game.js"]) {
     if (file === "game.js" && returnUrl) {
       sandbox.BALONO_CONFIG = { ...sandbox.BALONO_CONFIG, bazbarbazoReturnUrl: returnUrl };
     }
@@ -90,6 +92,7 @@ function boot(returnUrl = "") {
   return {
     $, window, document, data,
     click(id) { $(id).emit("click"); },
+    change(id, properties) { Object.assign($(id), properties); $(id).emit("change"); },
     advance(ms) {
       now += ms;
       for (const [id, timer] of timers) {
@@ -262,4 +265,66 @@ test("Insufficient bonuses, retries, timeouts, game over, and configurable link"
     if (lives) app.click("panel-primary");
   }
   assert.equal(app.$("panel-title").textContent, "Τέλος παρτίδας");
+});
+
+test("Settings persist independently and localize the game and marble labels", () => {
+  const app = boot();
+  app.click("settings-toggle");
+  assert.equal(app.$("settings").hidden, false);
+  assert.equal(app.$("sound").checked, true);
+  assert.equal(app.$("music").checked, false);
+  app.change("language", { value: "en" });
+  app.change("target-style", { value: "marble" });
+  app.change("sound", { checked: false });
+  app.change("music", { checked: true });
+  const reopened = boot("", app.data);
+  assert.equal(reopened.document.documentElement.lang, "en");
+  assert.equal(reopened.$("hero-targets").textContent, "Collect the marbles!");
+  assert.equal(reopened.$("sound").checked, false);
+  assert.equal(reopened.$("music").checked, true);
+  reopened.click("classic");
+  assert.equal(reopened.$("game-title").textContent, "Classic order");
+  assert.equal(reopened.$("direction").textContent, "Smallest → Largest");
+  assert.equal(reopened.$("time").textContent, "9.0″");
+  assert.ok(reopened.balloons().every((button) => /^Marble \d+$/.test(button.attribute("aria-label"))));
+  popInOrder(reopened);
+  reopened.advance(410);
+  assert.equal(reopened.$("panel-primary").textContent, "Next level");
+  assert.equal(reopened.$("panel-countdown").textContent, "Starts automatically in 2s");
+});
+
+test("Music loops and stops independently of the sound effects", () => {
+  let loops = 0, stops = 0, effects = 0, track;
+  const node = { connect() {}, disconnect() {} };
+  const parameter = { setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+  class AudioContext {
+    get state() { return "running"; }
+    createBuffer(channels, length, rate) {
+      assert.equal(channels, 1);
+      assert.equal(length / rate, 16);
+      track = new Float32Array(length);
+      return { getChannelData: () => track };
+    }
+    createGain() { return { ...node, gain: parameter }; }
+    createBufferSource() {
+      return { ...node, start() { assert.equal(this.loop, true); loops++; }, stop() { stops++; } };
+    }
+    createOscillator() {
+      return { ...node, frequency: parameter, start() { effects++; }, stop() {} };
+    }
+  }
+  const sandbox = vm.createContext({ AudioContext });
+  vm.runInContext(readFileSync(join(__dirname, "../dist/audio.js"), "utf8"), sandbox);
+  const player = sandbox.BalonoAudio.createPlayer();
+  player.sync(false, true);
+  player.sync(false, true);
+  assert.equal(loops, 1);
+  assert.equal(effects, 0);
+  assert.ok(track.some((sample) => sample > .1));
+  assert.ok(track.every((sample) => Math.abs(sample) < 1));
+  player.sync(true, false);
+  player.effect(true, true);
+  assert.equal(stops, 1);
+  assert.equal(effects, 1);
+  assert.equal(loops, 1);
 });

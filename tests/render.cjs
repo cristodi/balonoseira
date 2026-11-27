@@ -41,7 +41,8 @@ function checkGame() {
         "Target is smaller than 44px: " + r.width + "×" + r.height +
         " in " + field.width + "×" + field.height);
       check(r.left >= field.left && r.right <= field.right &&
-        r.top >= field.top && r.bottom <= field.bottom, "Target escapes the field");
+        r.top >= field.top && r.bottom <= field.bottom,
+      "Target escapes the field at " + innerWidth + "×" + innerHeight);
       check(rects.slice(i + 1).every((b) => r.right <= b.left || b.right <= r.left ||
         r.bottom <= b.top || b.bottom <= r.top), "Targets overlap");
       const target = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -52,7 +53,10 @@ function checkGame() {
   async function run() {
     check(innerWidth === 320 && innerHeight === 568, "Unexpected small screen viewport");
     check(fitsWidth(), "Menu overflows horizontally");
+    $("settings-toggle").click();
     $("sound").click();
+    check(!$("sound").checked && !$("music").checked, "Sound settings interfere");
+    $("settings-toggle").click();
     $("memory").click();
     $("memory-desc").click();
     check($("direction").textContent === "Μεγαλύτερο → Μικρότερο", "Missing descending direction");
@@ -137,6 +141,15 @@ function checkGame() {
     $("panel-menu").click();
     frameElement.height = 480;
     await until(() => innerHeight === 480, "Compact viewport did not resize");
+    $("settings-toggle").click();
+    $("language").value = "en";
+    $("language").dispatchEvent(new Event("change"));
+    $("target-style").value = "marble";
+    $("target-style").dispatchEvent(new Event("change"));
+    check(fitsWidth(), "Settings overflow on a phone");
+    check(document.documentElement.lang === "en" && document.querySelector("#select-mode").textContent === "Pick a game", "Menu not translated");
+    check($("hero-targets").textContent === "Collect the marbles!", "Marbles not selected");
+    $("settings-toggle").click();
     $("memory").click();
     $("memory-asc").click();
     for (let level = 1; level <= 20; level++) {
@@ -149,6 +162,20 @@ function checkGame() {
         check(fitsWidth(), "Compact Memory board overflows horizontally");
         check(new Set(targets.map((button) => button.className)).size === 21, "Memory styles repeat");
         check(targets.every((button) => number(button) === 0), "Memory numbers still visible");
+        const shape = targets[0].querySelector(".balloon-shape");
+        const rect = shape.getBoundingClientRect();
+        check(Math.abs(rect.width - rect.height) < 1 && getComputedStyle(shape).borderRadius === "50%", "Marble is not round");
+        for (const [width, height] of [[768, 1024], [1024, 768], [320, 480]]) {
+          frameElement.width = width;
+          frameElement.height = height;
+          await until(() => innerWidth === width && innerHeight === height, "Viewport did not resize");
+          // Headless virtual time may suppress real rendering callbacks.
+          window.dispatchEvent(new Event("resize"));
+          $("board").scrollIntoView({ block: "end" });
+          await sleep(120);
+          check(fitsWidth(), "Marble board overflows horizontally");
+          touchTargets(targets);
+        }
         touchTargets(targets).forEach(touch);
         check(!balloons().length, "Memory touch targets cannot all be popped");
       } else {
@@ -158,9 +185,10 @@ function checkGame() {
       if (level < 20) $("panel-primary").click();
     }
     check($("score").textContent === "440", "Perfect Memory run did not score 440");
+    check($("panel-title").textContent === "You did it!", "Result not translated");
     report("compact-memory");
     $("panel-menu").click();
-    for (const [width, height, pointerType] of [[768, 1024, "touch"], [1280, 900, "mouse"]]) {
+    for (const [width, height, pointerType] of [[768, 1024, "touch"], [1024, 768, "touch"], [1280, 900, "mouse"]]) {
       frameElement.width = width;
       frameElement.height = height;
       await until(() => innerWidth === width && innerHeight === height, "Viewport did not resize");

@@ -4,29 +4,58 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f9f4e9">
-  <meta name="description" content="Σκάσε τα αριθμημένα μπαλόνια σε κλασική ή ανάποδη σειρά, ή παίξε από μνήμης.">
+  <meta id="description" name="description" content="Σκάσε τα αριθμημένα μπαλόνια σε κλασική ή ανάποδη σειρά, ή παίξε από μνήμης.">
   <title>Μπαλονοσειρά</title>
   <link rel="stylesheet" href="./style.css">
   <script defer src="./config.js"></script>
   <script defer src="./engine.js"></script>
+  <script defer src="./i18n.js"></script>
+  <script defer src="./audio.js"></script>
   <script defer src="./game.js"></script>
 </head>
 <body>
   <div class="shell">
     <header class="topbar">
-      <button class="brand" type="button" id="brand" aria-label="Μπαλονοσειρά, αρχικό μενού">
-        <span class="brand-icon" aria-hidden="true">✦</span><span>Μπαλονοσειρά</span>
+      <button class="brand" type="button" id="brand" aria-label="Μπαλονοσειρά, αρχικό μενού" data-i18n-aria="brandLabel">
+        <span class="brand-icon" aria-hidden="true">✦</span><span data-i18n="title">Μπαλονοσειρά</span>
       </button>
-      <button class="sound" type="button" id="sound" aria-pressed="true" aria-label="Ήχος">
-        <span id="sound-icon" aria-hidden="true">♪</span><span id="sound-label">Ήχος ενεργός</span>
+      <button class="action settings-button" type="button" id="settings-toggle" aria-expanded="false" aria-controls="settings">
+        <span aria-hidden="true">⚙</span> <span data-i18n="settings">Ρυθμίσεις</span>
       </button>
     </header>
     <main>
+      <section class="settings" id="settings" aria-labelledby="settings-title" hidden>
+        <h2 id="settings-title" data-i18n="settings">Ρυθμίσεις</h2>
+        <div class="settings-controls">
+          <label>
+            <span data-i18n="language">Γλώσσα</span>
+            <select id="language">
+              <option value="el" lang="el">Ελληνικά</option>
+              <option value="en" lang="en">English</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="targetStyle">Αντικείμενα</span>
+            <select id="target-style">
+              <option value="balloon" data-i18n="balloons">Μπαλόνια</option>
+              <option value="marble" data-i18n="marbles">Βόλοι</option>
+            </select>
+          </label>
+          <label class="audio-setting">
+            <input type="checkbox" id="sound" checked>
+            <span data-i18n="effects">Ηχητικά εφέ</span>
+          </label>
+          <label class="audio-setting">
+            <input type="checkbox" id="music">
+            <span data-i18n="music">Μουσική</span>
+          </label>
+        </div>
+      </section>
       <div id="menu" class="menu">
         <section class="hero" aria-labelledby="title">
           <div class="hero-copy">
-            <h1 id="title" tabindex="-1">Μπαλονο<span>σειρά!</span></h1>
-            <p>Βρες τη σειρά.<br>Σκάσε τα μπαλόνια!</p>
+            <h1 id="title" tabindex="-1"><span data-i18n="titleFirst">Μπαλονο</span><span data-i18n="titleLast">σειρά!</span></h1>
+            <p><span data-i18n="heroLead">Βρες τη σειρά.</span><br><span id="hero-targets">Σκάσε τα μπαλόνια!</span></p>
           </div>
           <div class="hero-art" aria-hidden="true">
             <span class="art-spark spark-one">✦</span><span class="art-spark spark-two">✧</span>
@@ -37,53 +66,53 @@
           </div>
         </section>
         <section class="menu-content" aria-labelledby="select-mode">
-          <h2 id="select-mode">Διάλεξε παιχνίδι</h2>
+          <h2 id="select-mode" data-i18n="selectMode">Διάλεξε παιχνίδι</h2>
           <div class="modes">
             <button class="mode mode-classic" id="classic" type="button">
               <span class="mode-icon" aria-hidden="true">↑</span>
-              <span class="mode-text"><strong>Κλασική σειρά</strong><small>Μικρότερο → Μεγαλύτερο</small><small class="record" id="record-classic"></small></span>
+              <span class="mode-text"><strong data-i18n="classic">Κλασική σειρά</strong><small data-i18n="asc">Μικρότερο → Μεγαλύτερο</small><small class="record" id="record-classic"></small></span>
               <span class="mode-arrow" aria-hidden="true">↗</span>
             </button>
             <button class="mode mode-reverse" id="reverse" type="button">
               <span class="mode-icon" aria-hidden="true">↓</span>
-              <span class="mode-text"><strong>Ανάποδη σειρά</strong><small>Μεγαλύτερο → Μικρότερο</small><small class="record" id="record-reverse"></small></span>
+              <span class="mode-text"><strong data-i18n="reverse">Ανάποδη σειρά</strong><small data-i18n="desc">Μεγαλύτερο → Μικρότερο</small><small class="record" id="record-reverse"></small></span>
               <span class="mode-arrow" aria-hidden="true">↗</span>
             </button>
             <button class="mode mode-memory" id="memory" type="button" aria-controls="memory-options" aria-expanded="false">
               <span class="mode-icon" aria-hidden="true">✦</span>
-              <span class="mode-text"><strong>Μνήμη</strong><small>Κοίτα τους αριθμούς και παίξε από μνήμης.</small></span>
+              <span class="mode-text"><strong data-i18n="memory">Μνήμη</strong><small data-i18n="memoryHelp">Κοίτα τους αριθμούς και παίξε από μνήμης.</small></span>
               <span class="mode-arrow" aria-hidden="true">↗</span>
             </button>
-            <section class="memory-options" id="memory-options" hidden aria-label="Κατεύθυνση Μνήμης">
-              <p>Με ποια σειρά θέλεις να παίξεις;</p>
-              <button class="action" type="button" id="memory-asc">Μικρότερο → Μεγαλύτερο <small id="record-memory-asc"></small></button>
-              <button class="action" type="button" id="memory-desc">Μεγαλύτερο → Μικρότερο <small id="record-memory-desc"></small></button>
+            <section class="memory-options" id="memory-options" hidden aria-label="Κατεύθυνση Μνήμης" data-i18n-aria="memoryDirection">
+              <p data-i18n="memoryQuestion">Με ποια σειρά θέλεις να παίξεις;</p>
+              <button class="action" type="button" id="memory-asc"><span data-i18n="asc">Μικρότερο → Μεγαλύτερο</span> <small id="record-memory-asc"></small></button>
+              <button class="action" type="button" id="memory-desc"><span data-i18n="desc">Μεγαλύτερο → Μικρότερο</span> <small id="record-memory-desc"></small></button>
             </section>
           </div>
           <details class="rules">
-            <summary>Πώς παίζεται;</summary>
-            <p>Κάθε μπαλόνι δίνει 1 βαθμό. Κερδίζεις 1 μπόνους όταν σκας τον αμέσως επόμενο αριθμό της αρχικής σειράς μετά το προηγούμενο πάτημα.</p>
-            <p>Σκάσε όλα τα μπαλόνια στον χρόνο και πιάσε τον στόχο μπόνους. Η τέλεια σειρά δίνει ένα αστέρι.</p>
+            <summary data-i18n="howTo">Πώς παίζεται;</summary>
+            <p data-i18n="rulesOne">Κάθε μπαλόνι δίνει 1 βαθμό. Κερδίζεις 1 μπόνους όταν σκας τον αμέσως επόμενο αριθμό της αρχικής σειράς μετά το προηγούμενο πάτημα.</p>
+            <p data-i18n="rulesTwo">Σκάσε όλα τα μπαλόνια στον χρόνο και πιάσε τον στόχο μπόνους. Η τέλεια σειρά δίνει ένα αστέρι.</p>
           </details>
-          <a class="baz-return" id="baz-return" hidden>Επιστροφή στο Bazbarbazo</a>
+          <a class="baz-return" id="baz-return" data-i18n="bazReturn" hidden>Επιστροφή στο Bazbarbazo</a>
         </section>
       </div>
 
-      <section class="game" id="game" hidden aria-label="Παρτίδα Μπαλονοσειράς">
+      <section class="game" id="game" hidden aria-label="Παρτίδα Μπαλονοσειράς" data-i18n-aria="gameLabel">
         <div class="game-heading">
           <div>
             <h1 id="game-title" tabindex="-1"></h1>
             <p id="direction"></p>
           </div>
-          <button class="action quiet" id="pause" type="button">Ⅱ <span>Παύση</span></button>
+          <button class="action quiet" id="pause" type="button">Ⅱ <span data-i18n="pause">Παύση</span></button>
         </div>
         <div class="scoreboard">
-          <div class="stat"><span>Επίπεδο</span><strong id="level"></strong></div>
-          <div class="stat"><span>Ζωές</span><strong id="lives"></strong></div>
-          <div class="stat timer"><span>Χρόνος</span><strong id="time"></strong></div>
-          <div class="stat"><span>Σύνολο</span><strong id="score"></strong></div>
-          <div class="stat"><span>Γύρος</span><strong id="points"></strong></div>
-          <div class="stat"><span>Μπόνους</span><strong id="bonuses"></strong></div>
+          <div class="stat"><span data-i18n="level">Επίπεδο</span><strong id="level"></strong></div>
+          <div class="stat"><span data-i18n="lives">Ζωές</span><strong id="lives"></strong></div>
+          <div class="stat timer"><span data-i18n="time">Χρόνος</span><strong id="time"></strong></div>
+          <div class="stat"><span data-i18n="score">Σύνολο</span><strong id="score"></strong></div>
+          <div class="stat"><span data-i18n="round">Γύρος</span><strong id="points"></strong></div>
+          <div class="stat"><span data-i18n="bonuses">Μπόνους</span><strong id="bonuses"></strong></div>
         </div>
         <div class="board" id="board">
           <div class="targets" id="targets" aria-label="Μπαλόνια"></div>
@@ -97,7 +126,7 @@
               <p class="panel-countdown" id="panel-countdown" hidden></p>
               <div class="panel-buttons">
                 <button class="action primary" id="panel-primary" type="button"></button>
-                <button class="action quiet" id="panel-menu" type="button">Αρχικό μενού</button>
+                <button class="action quiet" id="panel-menu" data-i18n="mainMenu" type="button">Αρχικό μενού</button>
               </div>
             </section>
           </div>
