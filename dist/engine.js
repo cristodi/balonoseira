@@ -131,7 +131,7 @@
     }
     const movementSpace = best.space < 72 ? 10 : Math.max(16, best.space * 0.26);
     const touchSize = Math.min(minimumTouchSize, best.space - targetGap);
-    const size = Math.min(100, Math.max(1, touchSize, best.space - movementSpace));
+      const size = Math.min(142, Math.max(1, touchSize, best.space - movementSpace));
     return { ...best, size, pad };
   }
 

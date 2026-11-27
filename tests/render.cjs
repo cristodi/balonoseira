@@ -54,10 +54,13 @@ function checkGame() {
     check(innerWidth === 320 && innerHeight === 568, "Unexpected small screen viewport");
     check(fitsWidth(), "Menu overflows horizontally");
     const hero = document.querySelector(".hero");
+    const shell = document.querySelector(".shell");
     const logo = document.querySelector(".brand-logo");
     check(logo.naturalWidth > 0 && !logo.closest("[hidden]"), "Baz-Bara-Bazo logo did not load");
-    check(getComputedStyle(hero).backgroundImage.includes("data:image/jpeg"), "Missing village illustration");
+    check(getComputedStyle(shell).backgroundImage.includes("data:image/jpeg"), "Missing village menu illustration");
     const villageBoard = getComputedStyle($("board")).backgroundImage;
+    check(villageBoard.includes("data:image/jpeg"), "Missing village playfield illustration");
+    check(getComputedStyle($("pause")).display === "none", "Pause should be hidden in the menu");
     $("settings-toggle").click();
     $("sound").click();
     check(!$("sound").checked && !$("music").checked, "Sound settings interfere");
@@ -154,13 +157,16 @@ function checkGame() {
     check(fitsWidth(), "Settings overflow on a phone");
     check(document.documentElement.lang === "en" && document.querySelector("#select-mode").textContent === "Pick a game", "Menu not translated");
     check($("hero-targets").textContent === "Collect the marbles!", "Marbles not selected");
-    check(!getComputedStyle(hero).backgroundImage.includes("data:image/jpeg"),
-      "Marbles should use the Pop Art menu");
-    check(getComputedStyle($("board")).backgroundImage !== villageBoard, "Playfield theme did not change");
+    check(getComputedStyle(hero).backgroundImage.includes("data:image/jpeg"),
+      "Missing neon marble menu illustration");
+    const marbleBoard = getComputedStyle($("board"));
+    check(marbleBoard.backgroundImage !== villageBoard && marbleBoard.backgroundImage.includes("rgb(16, 5, 34)"),
+      "Marble playfield should be dark purple");
     $("settings-toggle").click();
     $("memory").click();
     $("memory-asc").click();
     check(logo.naturalWidth > 0 && !logo.closest("[hidden]"), "Logo is missing during the game");
+    check(getComputedStyle($("pause")).display !== "none", "Pause should appear during the game");
     for (let level = 1; level <= 20; level++) {
       const targets = balloons().sort((a, b) => number(a) - number(b));
       check(targets.length === level + 1, "Wrong Memory balloon count");
