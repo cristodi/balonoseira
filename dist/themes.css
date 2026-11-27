@@ -1,0 +1,109 @@
+/* The balloon selection uses the village courtyard. Marbles use Pop Art. */
+body {
+  min-height: 100vh;
+  background: linear-gradient(#dceef2 0, #f5ead0 32rem, #f9f4e9 100%);
+}
+
+.topbar { border-color: #c6ab80; }
+.brand { min-width: 0; }
+.brand-logo { display: block; width: clamp(112px, 18vw, 174px); height: auto; }
+.brand-name { color: #261738; }
+.hero {
+  background: #8cd2ef url("./art/village-courtyard.jpg") center 58% / cover no-repeat;
+  border-color: #30203d;
+}
+.hero::before {
+  background: linear-gradient(#fff5dced, #fff1cfcb 48%, #fff2c900 100%);
+  mask-image: none;
+  inset: 0 0 auto;
+  height: 59%;
+}
+.hero-art { display: none; }
+.hero h1 {
+  color: #291838;
+  text-shadow: -2px 2px #fff6dc, 2px -2px #fff6dc, 3px 4px #e9a03b;
+}
+.hero p { color: #35203d; text-shadow: 1px 1px #fff7dc; }
+.mode-classic { background: #ffd59b; }
+.mode-reverse { background: #cce9fb; }
+.mode-memory { background: #cae3a2; }
+.game-heading {
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #fff7e4;
+}
+.scoreboard { box-shadow: 2px 2px var(--ink); }
+.board {
+  background:
+    radial-gradient(ellipse at 50% 44%, #fff5d9 0%, #f8e2b1 100%);
+}
+.board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 1% 0, #b2af7666, transparent 21%),
+    radial-gradient(ellipse at 98% 99%, #c18b5266, transparent 19%),
+    radial-gradient(#b690592e 1px, transparent 1.5px) 0 0 / 14px 14px;
+  pointer-events: none;
+}
+
+:root.marble-skin body {
+  background: radial-gradient(#1953ab4d 1.35px, transparent 1.8px) 0 0 / 10px 10px,
+    linear-gradient(133deg, #e5f3ff 0 70%, #ffcce7 70% 74%, #e5f3ff 74%);
+}
+.marble-skin .topbar { border-color: #205eb9; }
+.marble-skin .hero {
+  background: radial-gradient(#034b9266 1.5px, transparent 1.8px) 0 0 / 12px 12px,
+    linear-gradient(150deg, #2d88ee 0 27%, #ffdb4c 27% 79%, #f34b99 79%);
+}
+.marble-skin .hero::before {
+  inset: 0;
+  height: auto;
+  background: repeating-conic-gradient(from -12deg at 56% 70%, #fffbbe8a 0 11deg, #ffffff00 11deg 27deg);
+  mask-image: linear-gradient(#0000 15%, #000 80%);
+}
+.marble-skin .hero-art { display: block; }
+.marble-skin .hero h1 {
+  color: #21162e;
+  text-shadow: -3px 3px #fff9e9, 3px -3px #fff9e9, 4px 5px #fa4a97;
+}
+.marble-skin .hero p {
+  width: max-content;
+  max-width: 100%;
+  padding: .36em .54em;
+  border: 2px solid var(--ink);
+  border-radius: .45em;
+  background: #fff8de;
+  text-shadow: none;
+  box-shadow: 2px 2px var(--ink);
+}
+.marble-skin .mode-classic { background: #ff9bc8; }
+.marble-skin .mode-reverse { background: #bfa7ff; }
+.marble-skin .mode-memory { background: #b6ef86; }
+.marble-skin .settings { background: #fff9df; }
+.marble-skin .game-heading { background: #c0e5ff; }
+.marble-skin .board {
+  background: radial-gradient(ellipse at 43% 36%, #fffbca 0%, #ffeb86 100%);
+}
+.marble-skin .board::before {
+  inset: 6px;
+  background: radial-gradient(#e681404d 1.1px, transparent 1.8px) 0 0 / 10px 10px;
+  mask-image: radial-gradient(ellipse at center, transparent 45%, #000 100%);
+}
+.marble-skin .balloon-shape {
+  box-shadow: inset 0 0 0 1px #fff9, 2px 3px #281942c9;
+}
+
+@media (min-width: 761px) and (min-height: 511px) {
+  .shell:has(.game:not([hidden])) .brand-logo { width: 132px; }
+}
+@media (max-width: 760px) {
+  .hero::before { height: 72%; }
+  .hero h1 { font-size: clamp(2rem, 8vw, 4.25rem); }
+  .brand-name { display: none; }
+}
+@media (max-width: 385px) {
+  .game-heading { padding: 4px 7px; }
+}

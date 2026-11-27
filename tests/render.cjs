@@ -53,6 +53,11 @@ function checkGame() {
   async function run() {
     check(innerWidth === 320 && innerHeight === 568, "Unexpected small screen viewport");
     check(fitsWidth(), "Menu overflows horizontally");
+    const hero = document.querySelector(".hero");
+    const logo = document.querySelector(".brand-logo");
+    check(logo.naturalWidth > 0 && !logo.closest("[hidden]"), "Baz-Bara-Bazo logo did not load");
+    check(getComputedStyle(hero).backgroundImage.includes("data:image/jpeg"), "Missing village illustration");
+    const villageBoard = getComputedStyle($("board")).backgroundImage;
     $("settings-toggle").click();
     $("sound").click();
     check(!$("sound").checked && !$("music").checked, "Sound settings interfere");
@@ -149,9 +154,13 @@ function checkGame() {
     check(fitsWidth(), "Settings overflow on a phone");
     check(document.documentElement.lang === "en" && document.querySelector("#select-mode").textContent === "Pick a game", "Menu not translated");
     check($("hero-targets").textContent === "Collect the marbles!", "Marbles not selected");
+    check(!getComputedStyle(hero).backgroundImage.includes("data:image/jpeg"),
+      "Marbles should use the Pop Art menu");
+    check(getComputedStyle($("board")).backgroundImage !== villageBoard, "Playfield theme did not change");
     $("settings-toggle").click();
     $("memory").click();
     $("memory-asc").click();
+    check(logo.naturalWidth > 0 && !logo.closest("[hidden]"), "Logo is missing during the game");
     for (let level = 1; level <= 20; level++) {
       const targets = balloons().sort((a, b) => number(a) - number(b));
       check(targets.length === level + 1, "Wrong Memory balloon count");
@@ -212,9 +221,15 @@ function checkGame() {
 const root = join(__dirname, "../dist");
 const dir = mkdtempSync(join(tmpdir(), "balonoseira-render-"));
 try {
+  const imageUrl = (file) => {
+    const format = file.endsWith(".jpg") ? "jpeg" : "png";
+    return "data:image/" + format + ";base64," + readFileSync(join(root, file)).toString("base64");
+  };
   const app = readFileSync(join(root, "index.html"), "utf8")
-    .replace(/<link rel="stylesheet" href="\.\/([^"]+)">/, (_, file) =>
-      "<style>" + readFileSync(join(root, file), "utf8") + "</style>")
+    .replace(/src="\.\/(art\/[^"]+)"/g, (_, file) => 'src="' + imageUrl(file) + '"')
+    .replace(/<link rel="stylesheet" href="\.\/([^"]+)">/g, (_, file) =>
+      "<style>" + readFileSync(join(root, file), "utf8")
+        .replace(/url\("\.\/(art\/[^"]+)"\)/g, (_, art) => 'url("' + imageUrl(art) + '")') + "</style>")
     .replace(/<script defer src="\.\/([^"]+)"><\/script>/g, (_, file) =>
       "<script>" + readFileSync(join(root, file), "utf8") + "</script>");
   // Keep the game scripts at the end so the exact production markup is present.
@@ -231,7 +246,7 @@ try {
   const result = spawnSync(browser, [
     "--headless=new", "--dump-dom", "--virtual-time-budget=110000", "--disable-gpu",
     "--no-first-run", "--mute-audio", "--user-data-dir=" + join(dir, "profile"), pathToFileURL(path).href,
-  ], { encoding: "utf8", windowsHide: true, timeout: 35000 });
+  ], { encoding: "utf8", windowsHide: true, timeout: 35000, maxBuffer: 4 * 1024 * 1024 });
   if (result.error) throw result.error;
   const outcome = result.stdout?.match(/<pre id="result">([^<]+)/)?.[1];
   assert.equal(result.status, 0, result.stderr?.slice(-2000));
