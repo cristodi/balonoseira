@@ -8,13 +8,13 @@
     "menu", "title", "game", "game-title", "direction", "level", "lives", "time", "score",
     "points", "bonuses", "targets", "effects", "memory-label", "memory-text", "memory-count",
     "cover", "panel-title", "panel-text", "panel-stats", "panel-countdown", "panel-primary", "panel-menu",
-    "game-hint", "pause", "sound", "sound-icon", "sound-label", "memory", "memory-options",
+    "game-hint", "pause", "settings-toggle", "settings", "language", "target-style", "hero-targets",
+    "sound", "music", "memory", "memory-options",
     "record-classic", "record-reverse", "record-memory-asc", "record-memory-desc", "baz-return",
   ].map((id) => [id, $(id)]));
-  const modes = { classic: "Κλασική σειρά", reverse: "Ανάποδη σειρά", memory: "Μνήμη" };
-  const directions = { asc: "Μικρότερο → Μεγαλύτερο", desc: "Μεγαλύτερο → Μικρότερο" };
-  const colorNames = ["ροζ", "λιλά", "πράσινο", "πορτοκαλί", "γαλάζιο", "κίτρινο"];
-  const patternNames = ["κουκκίδες", "διαγώνιες ρίγες", "καρό", "οριζόντιες ρίγες"];
+  const { messages, translate } = globalThis.BalonoI18n;
+  const audio = globalThis.BalonoAudio.createPlayer();
+  const t = (key, values) => translate(language, key, values);
   const records = new Map();
   const clock = new RoundClock();
 
@@ -26,8 +26,12 @@
   let pauseAfterSettlement = false;
   let frame = 0;
   let resultTimeout = 0;
-  let muted = stored("sound") === "off";
-  let audio;
+  let language = stored("language");
+  if (!Object.hasOwn(messages, language)) language = "el";
+  let skin = stored("target-style") === "marble" ? "marble" : "balloon";
+  let effectsEnabled = stored("sound") !== "off";
+  let musicEnabled = stored("music") === "on";
+  let timeFormatter;
 
   function stored(key, value) {
     try {
@@ -48,7 +52,7 @@
       const [kind, order] = key.split(".");
       const score = recordFor(key);
       const label = ui["record-" + (kind === "memory" ? kind + "-" + order : kind)];
-      label.textContent = score ? "Ρεκόρ " + score : "";
+      label.textContent = score ? t("record", { score }) : "";
     }
   }
 
@@ -61,36 +65,36 @@
     return run.score;
   }
 
-  function updateSoundButton() {
-    ui.sound.setAttribute("aria-pressed", String(!muted));
-    ui["sound-icon"].textContent = muted ? "♩" : "♪";
-    ui["sound-label"].textContent = muted ? "Ήχος κλειστός" : "Ήχος ενεργός";
-  }
-
-  function unlockSound() {
-    if (muted) return;
-    try {
-      const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
-      if (Audio && !audio) audio = new Audio();
-      if (audio?.state === "suspended") audio.resume().catch(() => {});
-    } catch {
-      // Audio is optional on devices that disallow Web Audio.
+  function applyLanguage() {
+    document.documentElement.lang = language;
+    document.title = t("title");
+    $("description").setAttribute("content", t("description"));
+    for (const element of document.querySelectorAll("[data-i18n]")) {
+      element.textContent = t(element.dataset.i18n);
     }
+    for (const element of document.querySelectorAll("[data-i18n-aria]")) {
+      element.setAttribute("aria-label", t(element.dataset.i18nAria));
+    }
+    timeFormatter = new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    applySkin();
+    updateRecords();
   }
 
-  function popSound(bonus) {
-    if (muted || audio?.state !== "running") return;
-    const now = audio.currentTime;
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(bonus ? 670 : 382, now);
-    oscillator.frequency.exponentialRampToValueAtTime(bonus ? 940 : 142, now + 0.105);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-    oscillator.connect(gain).connect(audio.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 0.14);
+  function applySkin() {
+    const marble = skin === "marble";
+    document.documentElement.classList.toggle("marble-skin", marble);
+    ui["hero-targets"].textContent = t(marble ? "heroMarbles" : "heroBalloons");
+    ui.targets.setAttribute("aria-label", t(marble ? "marbles" : "balloons"));
+  }
+
+  function showSettings(visible) {
+    ui.settings.hidden = !visible;
+    ui["settings-toggle"].setAttribute("aria-expanded", String(visible));
+    if (visible) ui.language.focus();
+  }
+
+  function syncAudio() {
+    audio.sync(effectsEnabled, musicEnabled && !document.hidden && phase !== "paused");
   }
 
   function setMemoryOptions(visible) {
@@ -104,6 +108,8 @@
     phase = "menu";
     ui.game.hidden = true;
     ui.menu.hidden = false;
+    ui["settings-toggle"].hidden = false;
+    syncAudio();
     ui.targets.replaceChildren();
     ui.effects.replaceChildren();
     setMemoryOptions(false);
@@ -113,15 +119,16 @@
   }
 
   function startRun(selectedMode, selectedDirection) {
-    unlockSound();
+    showSettings(false);
+    ui["settings-toggle"].hidden = true;
     mode = selectedMode;
     direction = selectedDirection;
     run = new Run(config);
     ui.menu.hidden = true;
     ui.game.hidden = false;
     ui.game.classList.toggle("memory-game", mode === "memory");
-    ui["game-title"].textContent = modes[mode];
-    ui.direction.textContent = directions[direction];
+    ui["game-title"].textContent = t(mode);
+    ui.direction.textContent = t(direction);
     ui["game-title"].focus({ preventScroll: true });
     window.scrollTo(0, 0);
     startRound();
@@ -130,8 +137,9 @@
   function makeTarget(balloon, index) {
     const button = document.createElement("button");
     button.type = "button";
-    const pattern = Math.floor(balloon.style / colorNames.length);
-    button.className = "balloon palette-" + balloon.style % 6 + " pattern-" + pattern;
+    const palette = t("colors").length;
+    const pattern = Math.floor(balloon.style / palette);
+    button.className = "balloon palette-" + balloon.style % palette + " pattern-" + pattern;
     const shape = document.createElement("span");
     shape.className = "balloon-shape";
     const number = document.createElement("span");
@@ -154,8 +162,9 @@
     for (const { number, pattern, style, button, value } of balloons) {
       number.textContent = show ? String(value) : "";
       number.hidden = !show;
-      button.setAttribute("aria-label", show ? "Μπαλόνι " + value :
-        "Μπαλόνι, " + colorNames[style % 6] + ", " + patternNames[pattern]);
+      const colors = t("colors");
+      button.setAttribute("aria-label", show ? t(skin) + " " + value :
+        [t(skin), colors[style % colors.length], t("patterns")[pattern]].join(", "));
     }
   }
 
@@ -188,9 +197,9 @@
     phase = mode === "memory" ? "preview" : "playing";
     setTargetsInteractive(phase === "playing");
     ui["memory-label"].hidden = phase !== "preview";
-    ui["memory-text"].textContent = "Θυμήσου τους αριθμούς";
-    ui["game-hint"].textContent = phase === "preview" ? "Τα μπαλόνια ενεργοποιούνται μόλις κρυφτούν οι αριθμοί." :
-      "Σκάσε όλα τα μπαλόνια και πιάσε τον στόχο μπόνους.";
+    ui["memory-text"].textContent = t("remember");
+    ui["game-hint"].textContent = t(phase === "preview" ? "previewHint" : "roundHint");
+    syncAudio();
     updateStats();
     clock.start(performance.now(), phase === "preview" ? config.memorySeconds * 1000 : rules.duration);
     resizeBoard();
@@ -201,15 +210,15 @@
   function updateStats() {
     ui.level.textContent = run.level + "/" + config.levels;
     ui.lives.textContent = "♥ " + run.lives;
-    ui.lives.setAttribute("aria-label", run.lives + " ζωές");
+    ui.lives.setAttribute("aria-label", t("livesLabel", { count: run.lives }));
     ui.score.textContent = run.score;
     ui.points.textContent = round.points;
     ui.bonuses.textContent = round.bonuses + "/" + rules.needed;
-    ui.bonuses.setAttribute("aria-label", round.bonuses + " από " + rules.needed + " απαιτούμενα μπόνους");
+    ui.bonuses.setAttribute("aria-label", t("bonusLabel", { count: round.bonuses, needed: rules.needed }));
   }
 
   function showTime(remaining) {
-    const label = (Math.ceil(remaining / 100) / 10).toFixed(1).replace(".", ",") + "″";
+    const label = timeFormatter.format(Math.ceil(remaining / 100) / 10) + "″";
     if (ui.time.textContent !== label) ui.time.textContent = label;
     ui.time.parentElement.classList.toggle("urgent", remaining <= 3000);
   }
@@ -242,7 +251,7 @@
       } else if (remaining <= 0) {
         nextLevel();
       } else {
-        const label = "Αυτόματη έναρξη σε " + Math.ceil(remaining / 1000) + "″";
+        const label = t("autoAdvance", { seconds: Math.ceil(remaining / 1000) });
         const countdown = ui["panel-countdown"];
         if (countdown.textContent !== label) countdown.textContent = label;
         frame = requestAnimationFrame(tick);
@@ -259,7 +268,7 @@
       revealNumbers(false);
       setTargetsInteractive(true);
       ui["memory-label"].hidden = true;
-      ui["game-hint"].textContent = "Παίξε από μνήμης με τη σειρά που διάλεξες.";
+      ui["game-hint"].textContent = t("memoryHint");
       phase = "playing";
       clock.start(now, rules.duration);
       remaining = rules.duration;
@@ -284,7 +293,7 @@
     effect.append(point);
     if (bonus) {
       const extra = document.createElement("span");
-      extra.textContent = "+1 μπόνους";
+      extra.textContent = t("bonusEffect");
       effect.append(extra);
     }
     ui.effects.append(effect);
@@ -309,7 +318,7 @@
       (next?.button ?? ui.pause).focus({ preventScroll: true });
     }
     addPopEffect(balloon, result.bonus);
-    popSound(result.bonus);
+    if (effectsEnabled) audio.effect(result.bonus, skin === "marble");
     showTime(remaining);
     updateStats();
     if (result.complete) finishRound(false);
@@ -346,10 +355,10 @@
   }
 
   function showAdvancePanel() {
-    showPanel("Πέρασες το επίπεδο " + run.level + "!",
-      round.perfect ? "★ Κέρδισες ένα αστέρι για την τέλεια σειρά." : "Έπιασες τον στόχο μπόνους.",
-      "Επόμενο επίπεδο", nextLevel, [
-        ["Βαθμοί γύρου", round.points], ["Συνολικό σκορ", run.score],
+    showPanel(t("levelPassed", { level: run.level }),
+      t(round.perfect ? "perfect" : "bonusReached"),
+      t("nextLevel"), nextLevel, [
+        [t("roundScore"), round.points], [t("totalScore"), run.score],
       ]);
     ui["panel-countdown"].hidden = false;
   }
@@ -363,16 +372,15 @@
     const outcome = run.finish(round, timedOut);
     const best = saveRecord();
     updateStats();
-    const failure = timedOut ? "Έληξε ο χρόνος πριν σκάσουν όλα τα μπαλόνια." :
-      "Χρειαζόσουν " + rules.needed + " μπόνους και κέρδισες " + round.bonuses + ".";
+    const failure = timedOut ? t("timeout") : t("insufficient", { needed: rules.needed, count: round.bonuses });
     resultTimeout = setTimeout(() => {
       phase = "result";
       if (outcome.won || outcome.gameOver) {
-        showPanel(outcome.won ? "Τα κατάφερες!" : "Τέλος παρτίδας",
-          outcome.won ? "Πέρασες και τα " + config.levels + " επίπεδα." : failure + " Τελείωσαν οι ζωές σου.",
-          "Νέα παρτίδα", () => startRun(mode, direction), [
-            ["Συνολικό σκορ", run.score], ["Προσωπικό ρεκόρ", best],
-            ["Ζωές που μένουν", run.lives], ["Αστέρια", "★ " + run.stars + "/" + config.levels],
+        showPanel(t(outcome.won ? "win" : "gameOver"),
+          outcome.won ? t("allLevels", { levels: config.levels }) : failure + " " + t("noLives"),
+          t("newGame"), () => startRun(mode, direction), [
+            [t("totalScore"), run.score], [t("personalBest"), best],
+            [t("livesLeft"), run.lives], [t("stars"), "★ " + run.stars + "/" + config.levels],
           ]);
       } else if (outcome.passed) {
         phase = "advance";
@@ -384,8 +392,8 @@
           tick(performance.now());
         }
       } else {
-        showPanel("Έχασες μία ζωή", failure, "Δοκίμασε ξανά", startRound, [
-          ["Βαθμοί γύρου", round.points], ["Ζωές που μένουν", run.lives],
+        showPanel(t("lostLife"), failure, t("retry"), startRound, [
+          [t("roundScore"), round.points], [t("livesLeft"), run.lives],
         ]);
       }
     }, timedOut ? 0 : 410);
@@ -407,13 +415,14 @@
     pausedPhase = phase;
     clock.pause(now);
     phase = "paused";
+    audio.stopMusic();
     ui.effects.replaceChildren();
     ui.targets.style.visibility = "hidden";
     ui["memory-label"].hidden = true;
     if (pausedPhase !== "advance") {
       showTime(pausedPhase === "preview" ? rules.duration : clock.remaining(now));
     }
-    showPanel("Παύση", "Η παρτίδα συνεχίζεται από το ίδιο σημείο.", "Συνέχισε", resume);
+    showPanel(t("pause"), t("pausedHelp"), t("resume"), resume);
   }
 
   function resume() {
@@ -421,6 +430,7 @@
     phase = pausedPhase;
     const now = performance.now();
     clock.resume(now);
+    syncAudio();
     if (phase === "advance") {
       showAdvancePanel();
       tick(now);
@@ -436,11 +446,26 @@
     tick(now);
   }
 
-  ui.sound.addEventListener("click", () => {
-    muted = !muted;
-    stored("sound", muted ? "off" : "on");
-    updateSoundButton();
-    unlockSound();
+  ui["settings-toggle"].addEventListener("click", () => showSettings(ui.settings.hidden));
+  ui.language.addEventListener("change", () => {
+    language = ui.language.value;
+    stored("language", language);
+    applyLanguage();
+  });
+  ui["target-style"].addEventListener("change", () => {
+    skin = ui["target-style"].value;
+    stored("target-style", skin);
+    applySkin();
+  });
+  ui.sound.addEventListener("change", () => {
+    effectsEnabled = ui.sound.checked;
+    stored("sound", effectsEnabled ? "on" : "off");
+    syncAudio();
+  });
+  ui.music.addEventListener("change", () => {
+    musicEnabled = ui.music.checked;
+    stored("music", musicEnabled ? "on" : "off");
+    syncAudio();
   });
   $("brand").addEventListener("click", showMenu);
   $("classic").addEventListener("click", () => startRun("classic", "asc"));
@@ -455,7 +480,14 @@
   ui.pause.addEventListener("click", pause);
   ui["panel-menu"].addEventListener("click", showMenu);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !event.repeat) pause();
+    if (event.key === "Escape" && !event.repeat) {
+      if (!ui.settings.hidden) {
+        showSettings(false);
+        ui["settings-toggle"].focus();
+      } else {
+        pause();
+      }
+    }
     if (event.key === "Tab" && !ui.cover.hidden && !ui.game.hidden) {
       const first = ui["panel-primary"];
       const last = ui["panel-menu"];
@@ -466,9 +498,15 @@
       }
     }
   });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
-  window.addEventListener("blur", pause);
-  window.addEventListener("pagehide", pause);
+  function suspend() {
+    audio.stopMusic();
+    pause();
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) suspend(); });
+  window.addEventListener("blur", suspend);
+  window.addEventListener("pagehide", suspend);
+  window.addEventListener("focus", () => { if (phase === "menu" && musicEnabled) syncAudio(); });
+  window.addEventListener("resize", resizeBoard);
   new ResizeObserver(resizeBoard).observe(ui.targets);
 
   if (config.bazbarbazoReturnUrl) {
@@ -480,6 +518,9 @@
       }
     } catch {}
   }
-  updateSoundButton();
-  updateRecords();
+  ui.language.value = language;
+  ui["target-style"].value = skin;
+  ui.sound.checked = effectsEnabled;
+  ui.music.checked = musicEnabled;
+  applyLanguage();
 })();
