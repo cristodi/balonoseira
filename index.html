@@ -19,10 +19,12 @@
     <header class="topbar">
       <button class="brand" type="button" id="brand" aria-label="Μπαλονοσειρά, αρχικό μενού" data-i18n-aria="brandLabel">
         <img class="brand-logo" src="./art/baz-bara-bazo.png" alt="Baz‑Bara‑Bazo" width="520" height="127">
-        <span class="brand-name" data-i18n="title">Μπαλονοσειρά</span>
       </button>
-      <button class="action settings-button" type="button" id="settings-toggle" aria-expanded="false" aria-controls="settings">
+      <button class="action settings-button" type="button" id="settings-toggle" aria-label="Ρυθμίσεις" data-i18n-aria="settings" aria-expanded="false" aria-controls="settings">
         <span aria-hidden="true">⚙</span> <span data-i18n="settings">Ρυθμίσεις</span>
+      </button>
+      <button class="action quiet" id="pause" type="button" aria-label="Παύση" data-i18n-aria="pause">
+        <span aria-hidden="true">Ⅱ</span>
       </button>
     </header>
     <main>
@@ -106,7 +108,6 @@
             <h1 id="game-title" tabindex="-1"></h1>
             <p id="direction"></p>
           </div>
-          <button class="action quiet" id="pause" type="button">Ⅱ <span data-i18n="pause">Παύση</span></button>
         </div>
         <div class="scoreboard">
           <div class="stat"><span data-i18n="level">Επίπεδο</span><strong id="level"></strong></div>
