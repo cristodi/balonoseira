@@ -13,6 +13,49 @@
   <script defer src="./i18n.js"></script>
   <script defer src="./audio.js"></script>
   <script defer src="./game.js"></script>
+  <style>
+/* Bazbarabazo title rights and data */
+.title-rights {
+  box-sizing: border-box;
+  width: min(100%, 43rem);
+  margin: .35rem auto;
+  padding-inline: .5rem;
+  color: #242135;
+  font: normal 400 14px/1.5 system-ui, sans-serif;
+  text-align: start;
+}
+.title-rights summary {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  width: fit-content;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 .45rem;
+  border-radius: .4rem;
+  background: #fff;
+  color: #423663;
+  font-size: .8125rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.title-rights summary::before { content: "ⓘ"; }
+.title-rights summary::-webkit-details-marker { display: none; }
+.title-rights summary:focus-visible { outline: 2px solid #7350ad; outline-offset: 3px; }
+.title-rights-copy {
+  margin-block: .25rem .75rem;
+  padding: .65rem .85rem;
+  border: 1px solid #ded9e9;
+  border-radius: .6rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.title-rights-copy p { margin: .35rem 0; color: inherit; }
+html:not(:lang(en)) .title-rights:not([data-title-rights-language]) [data-title-rights-lang="en"],
+html:lang(en) .title-rights:not([data-title-rights-language]) [data-title-rights-lang="el"],
+.title-rights[data-title-rights-language="el"] [data-title-rights-lang="en"],
+.title-rights[data-title-rights-language="en"] [data-title-rights-lang="el"] { display: none; }
+</style>
 </head>
 <body>
   <div class="shell">
@@ -97,6 +140,24 @@
             <summary data-i18n="howTo">Πώς παίζεται;</summary>
             <p data-i18n="rulesOne">Κάθε μπαλόνι δίνει 1 βαθμό. Κερδίζεις 1 μπόνους όταν σκας τον αμέσως επόμενο αριθμό της αρχικής σειράς μετά το προηγούμενο πάτημα.</p>
             <p data-i18n="rulesTwo">Σκάσε όλα τα μπαλόνια στον χρόνο και πιάσε τον στόχο μπόνους. Η τέλεια σειρά δίνει ένα αστέρι.</p>
+          </details>
+          <details class="title-rights" data-title-rights>
+            <summary>
+              <span data-title-rights-lang="el" lang="el">Δικαιώματα και δεδομένα</span>
+              <span data-title-rights-lang="en" lang="en">Rights and data</span>
+            </summary>
+            <div class="title-rights-copy" data-title-rights-lang="el" lang="el">
+              <p>Τα γραφικά δημιουργήθηκαν για τη Μπαλονοσειρά με βάση εικόνες που φτιάχτηκαν στο ChatGPT. Το σήμα Baz‑Bara‑Bazo χρησιμοποιείται στο πλαίσιο του έργου.</p>
+              <p>Μουσική: συνθετική διασκευή της παραδοσιακής μελωδίας Frère Jacques, από μελωδία δημόσιου τομέα. Η μουσική και τα εφέ παράγονται στον browser. Η αυτόνομη έκδοση χρησιμοποιεί HTML, CSS και JavaScript χωρίς εξωτερικές βιβλιοθήκες εκτέλεσης.</p>
+              <p>Η αυτόνομη έκδοση κρατά ρεκόρ, γλώσσα, εμφάνιση και επιλογές ήχου στον browser, χωρίς λογαριασμό ή πρόσβαση σε κάμερα, μικρόφωνο ή τοποθεσία.</p>
+              <p>Αν ανοίξεις το παιχνίδι από το GitHub Pages, το GitHub καταγράφει τη διεύθυνση IP της επίσκεψης για λόγους ασφαλείας.</p>
+            </div>
+            <div class="title-rights-copy" data-title-rights-lang="en" lang="en">
+              <p>Artwork was created for Balloon Order from images made in ChatGPT. The Baz‑Bara‑Bazo logo is used as part of the project.</p>
+              <p>Music: a browser-synthesised arrangement of the traditional public-domain tune Frère Jacques. The browser also generates the sound effects. The standalone version uses HTML, CSS and JavaScript with no external runtime libraries.</p>
+              <p>The standalone version keeps high scores, language, appearance and audio settings in the browser. It requires no account, camera, microphone or location access.</p>
+              <p>If you open the game on GitHub Pages, GitHub logs the visit IP address for security purposes.</p>
+            </div>
           </details>
           <a class="baz-return" id="baz-return" data-i18n="bazReturn" hidden>Επιστροφή στο Bazbarbazo</a>
         </section>
